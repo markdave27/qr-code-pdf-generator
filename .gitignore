@@ -1,0 +1,16 @@
+/vendor/
+
+node_modules/
+
+/qrcodes/*
+!/qrcodes/.gitkeep
+
+/output/*
+!/output/.gitkeep
+
+.DS_Store
+Thumbs.db
+*.log
+
+.env
+.env.*
