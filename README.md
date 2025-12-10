@@ -1,188 +1,242 @@
 # QR Code PDF Batch Generator
 
 This PHP utility scans a folder of QR code PNG images and generates
-printable A4 PDF sheets with labels. It can automatically split the images
-into batches (e.g., 10 QR codes per PDF) and stores each run in a
-timestamped folder.
+printable A4 PDF sheets with labels. It automatically splits the images
+into batches (e.g., 50 QR codes per PDF) and stores each run in a timestamped
+output directory.
 
-It also provides a **real-time progress UI** with a progress bar and
-the ability to **cancel an ongoing generation run**.
-
-## Features
-
-- Reads QR PNG files from `/qrcodes` folder.
-- Filename format: `QR_Code_ID-QR_Name.png`  
-  Example: `54777468-Kit Package 1 - USP 1.png`
-- Uses everything **after** the first dash (`-`) as the label text.
-- Generates A4 PDFs with:
-  - 1" margins around the page.
-  - Grid layout (4 labels per row).
-  - Each label:
-    - Label text on top.
-    - 1" x 1" QR code centered.
-    - Box border around the QR for cutting guides.
-- Accepts **"QR codes per batch"** from a web form and:
-  - Splits files into batches of that size.
-  - Creates a timestamp folder, e.g. `output/20251211_153012/`.
-  - Saves PDFs in that folder as `qr_batch_001.pdf`, `qr_batch_002.pdf`, etc.
-- **Interactive UI with progress and cancel:**
-  - Shows a progress bar updated in real time (batch by batch).
-  - Displays how many batches are completed out of the total.
-  - Lists the generated PDF file names.
-  - Allows you to cancel the run at any time via a **Cancel** button.
+The system includes a **real-time progress bar**, a **loading spinner**, and
+a **cancel button** to stop generation at any time.
 
 ---
 
-## Requirements
+## **Features**
 
+### **QR Code Processing**
+- Automatically reads QR PNG files from the `/qrcodes` directory.
+- Expected file naming format:
+
+  ```
+  QR_Code_ID-QR_Name.png
+  ```
+
+  Example:
+
+  ```
+  54777468-Kit Package 1 - USP 1.png
+  ```
+
+- The text **after the first dash** is used as the label name.
+
+---
+
+### **PDF Generation**
+- PDF layout:
+  - Paper size: **A4**
+  - Margins: **1 inch all around**
+  - QR code size: **1" × 1"**
+  - Label text above each QR
+  - Cutting guide border around each QR
+  - 4 labels per row (adjustable)
+
+---
+
+### **Batching System**
+- User specifies the number of QR codes per batch (e.g., `50`).
+- The system splits the QR images into batches automatically.
+- Output PDFs follow the naming convention:
+
+  ```
+  QR_Code_Batch_<BatchNumber>_By_<BatchSize>.pdf
+  ```
+
+  Example:
+
+  ```
+  QR_Code_Batch_001_By_050.pdf
+  QR_Code_Batch_002_By_050.pdf
+  ```
+
+---
+
+### **Real-Time Progress UI**
+- Progress bar showing percentage of batches completed.
+- Loading spinner displays during:
+  - Run initialization  
+  - Each batch generation  
+  - Cancel operation  
+- Status messages updated live (Running, Completed, Cancelled).
+- List of generated PDF files updated in real time.
+
+---
+
+### **Run Isolation**
+Each run generates a unique timestamped folder, e.g.:
+
+```
+output/20251211_153012/
+```
+
+Inside each run folder:
+
+- `QR_Code_Batch_001_By_050.pdf`
+- `QR_Code_Batch_002_By_050.pdf`
+- `run_state.json` (internal state tracker)
+
+---
+
+### **AJAX-Powered API Endpoints**
+
+`index.php` handles all backend actions:
+
+| Endpoint | Description |
+|---------|-------------|
+| `POST index.php?action=start` | Initializes a run and creates `run_state.json` |
+| `POST index.php?action=step&runId=xxxx` | Processes **one batch** and updates progress |
+| `POST index.php?action=cancel&runId=xxxx` | Cancels an active run |
+
+The front-end continuously polls the `step` endpoint until all batches are processed.
+
+---
+
+## **Requirements**
 - PHP 7.4+ (compatible with PHP 8+)
 - Composer
-- Web server capable of running PHP (Apache, Nginx + PHP-FPM, or PHP’s built-in dev server)
+- Any PHP-capable web server (Apache, Nginx + PHP-FPM, or PHP's built-in dev server)
 
 ---
 
-## Installation
+## **Installation**
 
 1. **Clone the repository**
-
    ```bash
-   git clone https://github.com/your-account/your-repo.git
+   git clone https://github.com/your-account/qr-code-pdf-generator.git
    cd your-repo
    ```
 
-2. **Install dependencies via Composer**
-
+2. **Install Composer dependencies**
    Ensure `composer.json` contains:
 
    ```json
    {
-       "require": {
-           "php": ">=7.4",
-           "setasign/fpdf": "^1.8"
-       }
+     "require": {
+       "php": ">=7.4",
+       "setasign/fpdf": "^1.8"
+     }
    }
    ```
 
-   Then run:
+   Run:
 
    ```bash
    composer install
    ```
 
-   This creates the `vendor/` directory and installs FPDF (`setasign/fpdf`).
+3. **Automatic directory creation**
+   On the first run, the system automatically creates:
 
-3. **Automatic directory setup**
-
-   You do **not** need to manually create `qrcodes` or `output` folders.
-   On the first request, `index.php` will:
-
-   - Create the directories if they do not exist.
-   - Apply `0775` permissions (best effort).
-   - Drop a `.gitkeep` file into each so Git can track the empty folders.
-
-   After the first run you will have:
-
-   ```text
+   ```
    /qrcodes/.gitkeep
    /output/.gitkeep
    ```
 
-4. **Add QR images**
+   No manual setup is needed.
 
-   Copy your QR PNG files into the `qrcodes` folder using the naming convention:
+4. **Add your QR images**
+   Place properly named `.png` files into:
 
-   ```text
-   54777468-Kit Package 1 - USP 1.png
-   54777469-Kit Package 1 - USP 2.png
-   ...
+   ```
+   qrcodes/
    ```
 
 ---
 
-## Running Locally
+## **Running Locally**
 
-You can use the built-in PHP dev server for quick testing:
+Start a quick PHP dev server:
 
 ```bash
 php -S localhost:8000
 ```
 
-Then open your browser:
+Open in your browser:
 
-```text
+```
 http://localhost:8000/index.php
 ```
 
 ---
 
-## Using the UI (Progress + Cancel)
+## **Using the Interface**
 
-1. On the page, enter the number of **QR codes per PDF batch** (e.g., `10`).
+1. Enter how many QR codes should be included **per PDF batch**.
 2. Click **Generate PDF Batches**.
-3. The application will:
-   - Send a `start` request to initialize a run, compute all batches, and create a timestamped output folder (e.g., `output/20251211_153012`).
-   - Store a run state file (`run_state.json`) inside that folder.
-   - Begin processing batches one by one via background AJAX calls (`action=step`).
+3. The UI will:
+   - Show a **loading spinner**
+   - Show a **progress bar** updating in real time
+   - Show **status messages** (Running / Completed / Cancelled)
+   - List generated PDFs as they finish
 
-4. The **Progress** box will show:
-   - A progress bar representing `processed_batches / total_batches`.
-   - Text such as:
-
-     > `Run ID: 20251211_153012 — 3 of 10 batches processed (30%).`
-
-   - A list of generated PDF files:
-
-     ```text
-     qr_batch_001.pdf
-     qr_batch_002.pdf
-     ...
-     ```
-
-5. To stop the current run at any time, click **Cancel**:
-   - This sends a `cancel` request (`action=cancel&runId=...`) to mark the run as `cancelled`.
-   - The UI will stop polling and display that the run was cancelled.
-   - Any already-generated PDFs remain in the output folder.
+4. You can click **Cancel** at any time:
+   - The spinner will appear
+   - The backend marks the run as cancelled
+   - Progress polling stops
+   - Any already generated PDFs remain in the run folder
 
 ---
 
-## API Endpoints (for reference)
+## **File Naming Format**
 
-All endpoints are handled by `index.php`:
+### Updated Format:
 
-- `GET index.php`  
-  Renders the HTML UI.
+```php
+$pdfFilename = sprintf('QR_Code_Batch_%03d_By_%03d.pdf', $current + 1, $batchSize);
+```
 
-- `POST index.php?action=start`  
-  Body: `batch_size`  
-  Initializes a new run, creates output folder and `run_state.json`.
+Example output:
 
-- `POST index.php?action=step&runId={runId}`  
-  Processes **one batch** of QR codes (one PDF), updates `run_state.json`, returns current progress.
-
-- `POST index.php?action=cancel&runId={runId}`  
-  Marks the run as `cancelled` in `run_state.json`.
-
-The front-end JavaScript uses these endpoints to implement real-time progress and cancellation.
+```
+QR_Code_Batch_001_By_050.pdf
+QR_Code_Batch_002_By_050.pdf
+```
 
 ---
 
-## Customisation
+## **Customisation Options**
 
-- Change labels per row by editing `$labelsPerRow` in `generateQrPdf()` (in `index.php`).
-- Adjust margins or QR size in `generateQrPdf()`:
-  - `$marginInch`
-  - `$imageSizeMm`
-  - `$textHeightMm`, `$paddingMm`, `$extraBottomMm`
-- Adjust progress polling frequency by changing the `setTimeout(stepRun, 500)` interval in the JavaScript.
+You may adjust layout values in `generateQrPdf()`:
+
+- Number of labels per row  
+  ```php
+  $labelsPerRow = 4;
+  ```
+- Margins (in inches)  
+  ```php
+  $marginInch = 1.0;
+  ```
+- QR code size  
+  ```php
+  $imageSizeMm = 25.4; // 1 inch
+  ```
+- Text height / spacing  
+  Modify `$textHeightMm`, `$paddingMm`, `$extraBottomMm`.
+
+You can also modify front-end polling speed:
+
+```js
+setTimeout(stepRun, 500);
+```
 
 ---
 
-## Version Control
+## **Version Control**
 
-Use this `.gitignore` (already included):
+Recommended `.gitignore`:
 
 ```gitignore
 /vendor/
+
+node_modules/
 
 /qrcodes/*
 !/qrcodes/.gitkeep
@@ -200,6 +254,5 @@ Thumbs.db
 
 ---
 
-## License
-
-Specify your chosen license here (MIT, Apache-2.0, etc.).
+## **License**
+Specify your preferred license (MIT recommended).
